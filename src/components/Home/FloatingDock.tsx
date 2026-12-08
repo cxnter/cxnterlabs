@@ -4,9 +4,10 @@ import {
   EllipsisIcon,
   FolderKanbanIcon,
   LayoutGridIcon,
+  MessageCircleMoreIcon,
 } from 'lucide-react'
 
-import { Empty, EmptyHeader } from '#/components/ui/empty'
+import { Empty, EmptyContent, EmptyHeader } from '#/components/ui/empty'
 import {
   Popover,
   PopoverContent,
@@ -14,8 +15,9 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '#/components/ui/popover'
+import { Link } from '@tanstack/react-router'
 
-const items = [
+const menu = [
   {
     label: 'Apps',
     icon: LayoutGridIcon,
@@ -39,6 +41,13 @@ const items = [
     icon: EllipsisIcon,
     color: 'more',
     description: 'Chenter Second Brain · Neural Interface v1.0',
+    items: [
+      {
+        label: 'Chat',
+        icon: MessageCircleMoreIcon,
+        url: '/chat',
+      },
+    ],
   },
 ]
 
@@ -47,7 +56,7 @@ export function FloatingDock() {
 
   return (
     <nav className="floating-dock" aria-label="Main navigation">
-      {items.map(({ label, icon: Icon, color, description }) => (
+      {menu.map(({ label, icon: Icon, color, description, items }) => (
         <Popover
           key={label}
           open={openItem === label}
@@ -69,6 +78,20 @@ export function FloatingDock() {
                 <PopoverTitle>{label}</PopoverTitle>
                 <PopoverDescription>{description}</PopoverDescription>
               </EmptyHeader>
+              <EmptyContent>
+                <div className="flex items-center">
+                  {items?.map((item) => {
+                    return (
+                      <Link to={item.url} key={item.label}>
+                        <span className="flex flex-col gap-y-1 items-center justify-center w-10 h-10 rounded-xl bg-linear-120 from-lime-400 to-blue-400">
+                          <item.icon />
+                        </span>
+                        <span className="text-xs">{item.label}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </EmptyContent>
             </Empty>
           </PopoverContent>
         </Popover>

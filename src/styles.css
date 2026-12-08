@@ -22,7 +22,7 @@ body {
 .floating-dock {
   position: fixed;
   z-index: 40;
-  bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
   left: 50%;
   display: flex;
   gap: 0.25rem;
@@ -52,7 +52,6 @@ body {
     color 180ms;
 }
 
-.dock-button:hover,
 .dock-button[data-popup-open] {
   background: rgb(255 255 255 / 7%);
   color: white;

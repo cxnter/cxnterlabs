@@ -11,7 +11,6 @@ function createMessage(role: ChatRole, content: string): ChatMessage {
     id: crypto.randomUUID(),
     role,
     content,
-    createdAt: Date.now(),
   }
 }
 
@@ -63,7 +62,7 @@ export function useChat() {
 
       const requestMessages: OllamaMessage[] = [
         {
-          role: 'system',
+          role: 'assistant',
           content: CHAT_CONFIG.systemPrompt,
         },
         ...history

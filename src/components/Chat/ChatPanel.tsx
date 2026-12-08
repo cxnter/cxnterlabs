@@ -1,13 +1,39 @@
 import { useEffect, useRef } from 'react'
 
-import { BrainCircuit, SquarePen, AlertCircle } from 'lucide-react'
+import {
+  BrainCircuit,
+  SquarePen,
+  AlertCircle,
+  LoaderCircleIcon,
+} from 'lucide-react'
 
-import { useChat } from '#/hooks/use-chat'
+import { useAgent } from '#/hooks/use-agent'
+
 import { ChatMessage } from './ChatMessage'
 import { ChatInput } from './ChatInput'
+import { AgentActivity } from '../Agent/AgentActivity'
+
+const AGENT_STATUS_LABELS = {
+  idle: 'Ready to help',
+  thinking: 'Analyzing your request...',
+  executing: 'Executing tools...',
+  responding: 'Generating response...',
+  completed: 'Ready to help',
+  error: 'Something went wrong',
+} as const
+
+const AGENT_STATUS_COLORS = {
+  idle: 'bg-zinc-500',
+  thinking: 'bg-violet-500 animate-pulse',
+  executing: 'bg-cyan-500 animate-pulse',
+  responding: 'bg-emerald-500 animate-pulse',
+  completed: 'bg-emerald-500',
+  error: 'bg-red-500',
+} as const
 
 export function ChatPanel() {
-  const { messages, isGenerating, error, sendMessage, stop, clear } = useChat()
+  const { messages, tools, status, error, isGenerating, send, stop, clear } =
+    useAgent()
 
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -15,20 +41,26 @@ export function ChatPanel() {
     bottomRef.current?.scrollIntoView({
       behavior: 'instant',
     })
-  }, [messages])
+  }, [messages, tools, status, error])
 
   return (
     <section className="flex h-dvh flex-col bg-zinc-950 text-zinc-100">
       <header className="flex items-center justify-between border-b border-zinc-800 px-6 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-zinc-900">
+          <div className="relative flex size-10 items-center justify-center rounded-xl bg-zinc-900">
             <BrainCircuit className="size-6" />
+
+            <span
+              className={`absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-zinc-950 ${AGENT_STATUS_COLORS[status]}`}
+            />
           </div>
 
           <div>
             <h1 className="font-semibold">Bobbie</h1>
 
-            <p className="text-xs text-zinc-500">Llama 3.2 · Local AI</p>
+            <p aria-live="polite" className="text-xs text-zinc-500">
+              {AGENT_STATUS_LABELS[status]}
+            </p>
           </div>
         </div>
 
@@ -57,17 +89,31 @@ export function ChatPanel() {
             </div>
           )}
 
-          {messages.map((message, index) => (
-            <ChatMessage
-              key={message.id}
-              message={message}
-              isStreaming={
-                isGenerating &&
-                message.role === 'assistant' &&
-                index === messages.length - 1
-              }
-            />
-          ))}
+          {messages.map((message, index) => {
+            const isLatestAssistant =
+              message.role === 'assistant' && index === messages.length - 1
+
+            return (
+              <div key={message.id} className="space-y-4">
+                {isLatestAssistant && <AgentActivity tools={tools} />}
+
+                {isLatestAssistant && isGenerating && !message.content && (
+                  <output className="flex items-center gap-2 text-sm text-zinc-400">
+                    <LoaderCircleIcon className="size-4 animate-spin" />
+
+                    {AGENT_STATUS_LABELS[status]}
+                  </output>
+                )}
+
+                {message.content && (
+                  <ChatMessage
+                    message={message}
+                    isStreaming={isLatestAssistant && status === 'responding'}
+                  />
+                )}
+              </div>
+            )
+          })}
 
           {error && (
             <div
@@ -75,6 +121,7 @@ export function ChatPanel() {
               className="flex items-start gap-2 rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-sm text-red-400"
             >
               <AlertCircle className="size-4 shrink-0" />
+
               <p>{error}</p>
             </div>
           )}
@@ -85,15 +132,21 @@ export function ChatPanel() {
 
       <footer className="px-6 pb-5 pt-2">
         <div className="mx-auto max-w-3xl space-y-3">
-          <ChatInput
-            isGenerating={isGenerating}
-            onSend={sendMessage}
-            onStop={stop}
-          />
+          <ChatInput isGenerating={isGenerating} onSend={send} onStop={stop} />
 
-          <p className="text-center text-xs text-zinc-600">
-            Local AI · Private inference
-          </p>
+          <div className="flex items-center justify-center gap-2 text-xs text-zinc-600">
+            <span className="size-1.5 rounded-full bg-emerald-500" />
+
+            <span>Local AI Agent</span>
+
+            <span>·</span>
+
+            <span>llama3.2:3b</span>
+
+            <span>·</span>
+
+            <span>Private inference</span>
+          </div>
         </div>
       </footer>
     </section>
