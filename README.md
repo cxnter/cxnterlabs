@@ -17,6 +17,22 @@ To build this application for production:
 bun --bun run build
 ```
 
+## Run the development application
+
+Terminal 1 - Ollama (if not already running):
+
+```bash
+ollama serve
+```
+
+Terminal 2 - React application:
+
+```bash
+bun run dev
+```
+
+You don't need to keep ollama run llama3.2:3b open. Ollama automatically loads the model when the API receives a request.
+
 ## Continuous Integration
 
 GitHub Actions runs `CI checks` for pull requests targeting any branch, pushes to

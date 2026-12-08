@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test 'src/**/*.test.ts'",
     "format": "prettier --write . && eslint --fix",
-    "check": "prettier --check ."
+    "check": "prettier --check .",
+    "validate": "bun --bun run check && bun --bun run lint && bun --bun run typecheck && bun run test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -41,8 +42,10 @@
     "react": "^19.2.0",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.27.1",
     "recharts": "3.8.0",
+    "remark-gfm": "^4.0.1",
     "shadcn": "^4.24.1",
     "shiki": "^4.6.1",
     "tailwindcss": "^4.1.18",

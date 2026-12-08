@@ -14,6 +14,20 @@ const config = defineConfig({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     viteReact(),
   ],
+  server: {
+    proxy: {
+      // Instead of calling Ollama directly from your browser, React will call:
+      // `/ollama/api/chat`
+      //
+      // Vite forwards the request to:
+      // `http://127.0.0.1:11434/api/chat`
+      '/ollama': {
+        target: 'http://127.0.0.1:11434',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ollama/, ''),
+      },
+    },
+  },
 })
 
 export default config
