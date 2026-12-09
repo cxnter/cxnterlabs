@@ -141,7 +141,7 @@ export function ChatPanel() {
 
             <span>·</span>
 
-            <span>llama3.2:3b</span>
+            <span>qwen3:8b</span>
 
             <span>·</span>
 

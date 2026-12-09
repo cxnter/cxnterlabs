@@ -1,7 +1,7 @@
 export const CHAT_CONFIG = {
   baseUrl: import.meta.env.VITE_OLLAMA_BASE_URL || '/ollama',
 
-  model: import.meta.env.VITE_OLLAMA_MODEL || 'llama3.2:3b',
+  model: import.meta.env.VITE_OLLAMA_MODEL || 'qwen3:8b',
 
   systemPrompt: `
     You are Bobbie, a helpful personal AI assistant.

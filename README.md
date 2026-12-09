@@ -31,7 +31,7 @@ Terminal 2 - React application:
 bun run dev
 ```
 
-You don't need to keep ollama run llama3.2:3b open. Ollama automatically loads the model when the API receives a request.
+You don't need to keep ollama run qwen3:8b open. Ollama automatically loads the model when the API receives a request.
 
 ## Continuous Integration
 
