@@ -53,14 +53,15 @@ Use Bun, matching the README and `bun.lock`:
 - `bun --bun run generate-routes`: regenerate the route tree.
 - `bun --bun run lint`: run ESLint with the TanStack configuration.
 - `bun --bun run typecheck`: run TypeScript without emitting files.
-- `bun run test`: run all `src/**/*.test.ts` files with Node.js 24 or later.
+- `bun run test`: run all `src/**/*.test.ts` files with Node.js 24 or later and the `tsx` loader.
 - `bun --bun run check`: check Prettier formatting.
 - `bun --bun run format`: apply formatting and ESLint fixes; review the resulting diff.
-- `bun --bun run validate`: check formatting, lint, types, and tests; does not generate routes or build.
+- `bun run validate`: check formatting, lint, types, and tests; does not generate routes or build.
 
 CI pins Bun 1.4.5 and Node 24, performs a frozen install, regenerates routes and
-checks their diff, runs checks/tests, then builds. Existing tests only cover brain
-geometry; do not treat them as chat integration coverage. For local integrated
+checks their diff, runs checks/tests, then builds. Tests cover brain geometry,
+mocked stream/desktop transports, and approval hook/UI interactions in JSDOM;
+do not treat them as live chat integration coverage. For local integrated
 development, run Ollama, the backend, and Vite as separate processes.
 
 ## Coding Style & Naming Conventions
@@ -69,7 +70,7 @@ Use strict TypeScript, two-space indentation, single quotes, no semicolons, and 
 
 ## Testing Guidelines
 
-Tests use `node:test` and `node:assert/strict`. Run `bun run test` with Node.js 24 or later, or run a single file with `node --test src/utils/generate-brain-points.test.ts`. There is no coverage threshold configured. Name tests `*.test.ts`, describe expected behavior, and cover boundary cases. For visual changes, verify responsiveness, reduced-motion behavior, and the 3D fallback locally.
+Tests use `node:test` and `node:assert/strict`. Run `bun run test` with Node.js 24 or later, or run a single file with `node --import tsx --test src/hooks/use-agent.test.ts`. There is no coverage threshold configured. Name tests `*.test.ts`, describe expected behavior, and cover boundary cases. For visual changes, verify responsiveness, reduced-motion behavior, and the 3D fallback locally.
 
 ## Commit & Pull Request Guidelines
 
@@ -77,15 +78,17 @@ The short Git history includes `feat:` and `fix:` prefixes; follow that style wi
 
 ## API, State, and Streaming Rules
 
-- The active client posts `{ messages }` to relative `/api/agent/chat`. Events are
+- The active client posts `{ messages, approvals? }` to relative `/api/agent/chat`
+  in browsers and through Tauri's HTTP plugin to the scoped loopback URL
+  `http://127.0.0.1:3001/api/agent/chat` on desktop. Events are
   NDJSON, not SSE. Preserve UTF-8 decoding, partial-line buffering, explicit
   completion detection, errors, reader cleanup, and AbortSignal handling.
 - Keep frontend events aligned with backend `src/agents/agent.types.ts` and event
   production. JSON objects are currently cast, not runtime-validated. Typecheck
   alone cannot establish compatibility between the two repositories.
-- Known gap: backend emits `tool.approval_required` and accepts `approvals`, but
-  the frontend type/client/hook/UI do not handle them. A complete approval feature
-  requires all those layers plus explicit confirmation of tool name/arguments.
+- The frontend handles `tool.approval_required` and sends `approvals` after
+  explicit confirmation of the displayed tool name/arguments. Stop, clear,
+  decline, failure, and unmount invalidate pending consent.
   Never autoapprove, interpret conversational yes as approval, or automatically
   retry an approved action. Approvals authorize one invocation in a new request.
 - `useAgent` stores messages only in memory and resends nonempty user/assistant
@@ -112,6 +115,12 @@ URL or production reverse-proxy config. Production hosting must forward the API
 and preserve streaming, and serve SPA routes such as `/chat`. Coordinate backend
 host/port changes with the proxy; do not assume Vite dev behavior applies to a
 static deployment.
+
+Desktop commands are `bunx tauri dev` and `bunx tauri build`. Tauri packages
+`dist/`; Rust 1.94 or later is required. Backend and Ollama run separately and
+are not bundled. The native HTTP capability permits only the loopback chat URL;
+coordinate any backend host/port change with both this scope and the client.
+Prettier excludes generated `src-tauri/target/` and `src-tauri/gen/` artifacts.
 
 ## Integration Validation and Reporting
 

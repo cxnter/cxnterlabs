@@ -32,8 +32,18 @@ const AGENT_STATUS_COLORS = {
 } as const
 
 export function ChatPanel() {
-  const { messages, tools, status, error, isGenerating, send, stop, clear } =
-    useAgent()
+  const {
+    messages,
+    tools,
+    status,
+    error,
+    isGenerating,
+    send,
+    stop,
+    clear,
+    approve,
+    decline,
+  } = useAgent()
 
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -95,7 +105,14 @@ export function ChatPanel() {
 
             return (
               <div key={message.id} className="space-y-4">
-                {isLatestAssistant && <AgentActivity tools={tools} />}
+                {isLatestAssistant && (
+                  <AgentActivity
+                    tools={tools}
+                    disabled={isGenerating}
+                    onApprove={approve}
+                    onDecline={decline}
+                  />
+                )}
 
                 {isLatestAssistant && isGenerating && !message.content && (
                   <output className="flex items-center gap-2 text-sm text-zinc-400">

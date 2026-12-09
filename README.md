@@ -17,6 +17,30 @@ To build this application for production:
 bun --bun run build
 ```
 
+## Desktop application
+
+The Tauri desktop app requires Rust 1.94 or later and the platform prerequisites
+listed in the [Tauri setup guide](https://v2.tauri.app/start/prerequisites/).
+Start Ollama and the backend separately (`bun run dev` in
+`../cxnterlabs-backend`), then run:
+
+```bash
+bunx tauri dev
+```
+
+To build a desktop release:
+
+```bash
+bunx tauri build
+```
+
+Tauri builds and packages `dist/`. Desktop chat uses the native HTTP plugin to
+stream from `http://127.0.0.1:3001/api/agent/chat`; its capability allows only that
+URL. The backend and Ollama must already be running on the desktop machine; they
+are not bundled or started by the app. Browser chat continues to use the relative
+API URL and requires forwarding in production. No API request or approval is
+automatically retried.
+
 ## Run the development application
 
 Terminal 1 - Ollama (if not already running):
@@ -50,7 +74,11 @@ bun run test
 bun --bun run build
 ```
 
-Tests use Node's built-in test runner and discover `src/**/*.test.ts` files.
+Tests use Node's built-in test runner with the `tsx` loader and discover
+`src/**/*.test.ts` files. Approval interaction tests render the real hook and
+activity controls in JSDOM; native transport tests mock Tauri IPC. Run the full
+validation script with `bun run validate` so tests use Node rather than forcing
+Bun with `--bun`.
 When routes change, regenerate and commit `src/routeTree.gen.ts` with the route
 changes. The generated file is excluded from formatting.
 

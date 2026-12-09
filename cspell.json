@@ -12,7 +12,8 @@
     "NOSONAR",
     "ollama",
     "shadcn",
-    "shiki"
+    "shiki",
+    "tauri"
   ],
   "ignoreWords": [],
   "import": []

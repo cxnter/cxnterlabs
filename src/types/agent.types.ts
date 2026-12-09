@@ -1,3 +1,8 @@
+export interface ToolApproval {
+  name: string
+  args: Record<string, unknown>
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
@@ -13,6 +18,12 @@ export type AgentEvent =
     }
   | {
       type: 'tool.started'
+      id: string
+      name: string
+      args: Record<string, unknown>
+    }
+  | {
+      type: 'tool.approval_required'
       id: string
       name: string
       args: Record<string, unknown>

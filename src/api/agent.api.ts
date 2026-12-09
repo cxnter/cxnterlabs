@@ -1,25 +1,35 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
-import type { AgentEvent, ChatMessage } from '#/types/agent.types'
+import { isTauri } from '@tauri-apps/api/core'
+import type { AgentEvent, ChatMessage, ToolApproval } from '#/types/agent.types'
 
 interface StreamAgentOptions {
   messages: ChatMessage[]
+  approvals?: ToolApproval[]
   signal?: AbortSignal
   onEvent: (event: AgentEvent) => void
 }
 
 export async function streamAgent({
   messages,
+  approvals,
   signal,
   onEvent,
 }: Readonly<StreamAgentOptions>): Promise<void> {
-  const response = await fetch('/api/agent/chat', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
+  const desktop = isTauri()
+  const request = desktop
+    ? (await import('@tauri-apps/plugin-http')).fetch
+    : fetch
+  const response = await request(
+    desktop ? 'http://127.0.0.1:3001/api/agent/chat' : '/api/agent/chat',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ messages, approvals }),
+      signal,
     },
-    body: JSON.stringify({ messages }),
-    signal,
-  })
+  )
 
   if (!response.ok || !response.body) {
     throw new Error(`Agent request failed: ${response.status}`)

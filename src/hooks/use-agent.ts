@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 
 import { streamAgent } from '#/api/agent.api'
 
-import type { AgentEvent, AgentStatus, ChatMessage } from '../types/agent.types'
+import type {
+  AgentEvent,
+  AgentStatus,
+  ChatMessage,
+  ToolApproval,
+} from '../types/agent.types'
 
 interface UIMessage extends ChatMessage {
   id: string
@@ -12,7 +17,8 @@ interface UIMessage extends ChatMessage {
 interface ToolExecution {
   id: string
   name: string
-  status: 'running' | 'completed' | 'failed'
+  status: 'running' | 'completed' | 'failed' | 'approval_required' | 'declined'
+  args?: Record<string, unknown>
   durationMs?: number
   error?: string
 }
@@ -29,6 +35,9 @@ export function useAgent() {
   const historyRef = useRef<UIMessage[]>([])
 
   const controllerRef = useRef<AbortController | null>(null)
+  const pendingApprovalRef = useRef<(ToolApproval & { id: string }) | null>(
+    null,
+  )
 
   function updateMessages(next: UIMessage[]) {
     historyRef.current = next
@@ -36,7 +45,15 @@ export function useAgent() {
   }
 
   function stop() {
+    pendingApprovalRef.current = null
     controllerRef.current?.abort()
+    setTools((previous) =>
+      previous.map((tool) =>
+        tool.status === 'approval_required'
+          ? { ...tool, status: 'failed', error: 'Request cancelled.' }
+          : tool,
+      ),
+    )
   }
 
   function clear() {
@@ -50,11 +67,12 @@ export function useAgent() {
     setStatus('idle')
   }
 
-  async function send(content: string) {
+  async function send(content: string, approval?: ToolApproval) {
     const text = content.trim()
 
     if (!text || controllerRef.current) return
 
+    pendingApprovalRef.current = null
     const controller = new AbortController()
 
     controllerRef.current = controller
@@ -79,6 +97,8 @@ export function useAgent() {
     setTools([])
     setStatus('thinking')
 
+    let hasToolActivity = false
+
     function handleEvent(event: AgentEvent) {
       if (controller.signal.aborted || controllerRef.current !== controller) {
         return
@@ -90,6 +110,7 @@ export function useAgent() {
           break
 
         case 'tool.started':
+          hasToolActivity = true
           setStatus('executing')
 
           setTools((previous) => [
@@ -101,6 +122,17 @@ export function useAgent() {
             },
           ])
 
+          break
+
+        case 'tool.approval_required':
+          pendingApprovalRef.current = event
+          setTools((previous) =>
+            previous.map((tool) =>
+              tool.id === event.id
+                ? { ...tool, status: 'approval_required', args: event.args }
+                : tool,
+            ),
+          )
           break
 
         case 'tool.completed':
@@ -162,6 +194,7 @@ export function useAgent() {
 
     try {
       await streamAgent({
+        approvals: approval ? [approval] : undefined,
         messages: history
           .filter((message) => message.content.trim())
           .map(({ role, content }) => ({
@@ -174,6 +207,14 @@ export function useAgent() {
       })
     } catch (cause) {
       if (controllerRef.current === controller && !controller.signal.aborted) {
+        pendingApprovalRef.current = null
+        setTools((previous) =>
+          previous.map((tool) =>
+            tool.status === 'approval_required'
+              ? { ...tool, status: 'failed', error: 'Agent request failed.' }
+              : tool,
+          ),
+        )
         setError(
           cause instanceof Error ? cause.message : 'Agent request failed.',
         )
@@ -187,7 +228,9 @@ export function useAgent() {
         updateMessages(
           historyRef.current.filter(
             (message) =>
-              message.id !== assistantMessage.id || message.content.length > 0,
+              message.id !== assistantMessage.id ||
+              message.content.length > 0 ||
+              hasToolActivity,
           ),
         )
 
@@ -196,7 +239,7 @@ export function useAgent() {
 
           setTools((previous) =>
             previous.map((tool) =>
-              tool.status === 'running'
+              tool.status === 'running' || tool.status === 'approval_required'
                 ? {
                     ...tool,
                     status: 'failed',
@@ -210,8 +253,32 @@ export function useAgent() {
     }
   }
 
+  function approve(id: string) {
+    if (controllerRef.current) return
+    const tool = pendingApprovalRef.current
+    if (tool?.id !== id) return
+    void send(`Approve ${tool.name}`, {
+      name: tool.name,
+      args: tool.args,
+    })
+  }
+
+  function decline(id: string) {
+    if (controllerRef.current) return
+    if (pendingApprovalRef.current?.id !== id) return
+    pendingApprovalRef.current = null
+    setTools((previous) =>
+      previous.map((tool) =>
+        tool.id === id && tool.status === 'approval_required'
+          ? { ...tool, status: 'declined' }
+          : tool,
+      ),
+    )
+  }
+
   useEffect(() => {
     return () => {
+      pendingApprovalRef.current = null
       controllerRef.current?.abort()
       controllerRef.current = null
     }
@@ -227,6 +294,8 @@ export function useAgent() {
     error,
     isGenerating,
     send,
+    approve,
+    decline,
     stop,
     clear,
   }

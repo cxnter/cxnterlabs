@@ -1,15 +1,20 @@
 import { CheckCircle2, LoaderCircle, XCircle, Terminal } from 'lucide-react'
+import { Button } from '#/components/ui/button'
 
 interface ToolExecution {
   id: string
   name: string
-  status: 'running' | 'completed' | 'failed'
+  status: 'running' | 'completed' | 'failed' | 'approval_required' | 'declined'
+  args?: Record<string, unknown>
   durationMs?: number
   error?: string
 }
 
 interface AgentActivityProps {
   tools: ToolExecution[]
+  disabled: boolean
+  onApprove: (id: string) => void
+  onDecline: (id: string) => void
 }
 
 const TOOL_LABELS: Record<string, string> = {
@@ -19,7 +24,12 @@ const TOOL_LABELS: Record<string, string> = {
   list_files: 'Exploring local files',
 }
 
-export function AgentActivity({ tools }: Readonly<AgentActivityProps>) {
+export function AgentActivity({
+  tools,
+  disabled,
+  onApprove,
+  onDecline,
+}: Readonly<AgentActivityProps>) {
   if (!tools.length) return null
 
   return (
@@ -47,6 +57,37 @@ export function AgentActivity({ tools }: Readonly<AgentActivityProps>) {
             <p className="text-sm">{TOOL_LABELS[tool.name] ?? tool.name}</p>
 
             <p className="text-xs text-muted-foreground">{tool.name}</p>
+
+            {tool.status === 'approval_required' && (
+              <div className="mt-2 space-y-2">
+                <p className="text-sm text-amber-400">Approval required</p>
+                <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-xs">
+                  {JSON.stringify(tool.args, null, 2)}
+                </pre>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => onApprove(tool.id)}
+                  >
+                    Approve once
+                  </Button>
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => onDecline(tool.id)}
+                  >
+                    Decline
+                  </Button>
+                </div>
+              </div>
+            )}
+            {tool.status === 'declined' && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Declined. No action taken.
+              </p>
+            )}
 
             {tool.error && (
               <p className="mt-1 text-xs text-red-500">{tool.error}</p>
