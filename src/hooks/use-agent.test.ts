@@ -80,9 +80,9 @@ async function setup() {
   }
   cleanup = unmount
   await act(async () => root.render(createElement(Harness)))
-  async function send() {
+  async function send(message = 'Open Safari') {
     await act(async () => {
-      void agent.send('Open Safari')
+      void agent.send(message)
     })
   }
   function queue(events: AgentEvent[], index = streams.length - 1) {
@@ -157,6 +157,28 @@ test('decline sends nothing and conversational yes grants no approval', async ()
   })
   assert.equal(ui.requests.length, 2)
   assert.equal(ui.requests[1].body.approvals, undefined)
+  await ui.emit([completed])
+})
+
+test('web search approval identifies Tavily and submits the displayed query', async () => {
+  const ui = await setup()
+  const search = { name: 'web_search', args: { query: 'Bun release notes' } }
+  await ui.send('Find the latest Bun release notes')
+  await ui.emit([
+    { type: 'tool.started', id: 'search-1', ...search },
+    { type: 'tool.approval_required', id: 'search-1', ...search },
+    completed,
+  ])
+  assert.ok(
+    ui.container.textContent.includes('Approving sends this query to Tavily.'),
+  )
+  assert.equal(
+    ui.container.querySelector('pre')?.textContent,
+    JSON.stringify(search.args, null, 2),
+  )
+  assert.equal(ui.requests.length, 1)
+  await act(async () => ui.button('Approve once').click())
+  assert.deepEqual(ui.requests[1].body.approvals, [search])
   await ui.emit([completed])
 })
 

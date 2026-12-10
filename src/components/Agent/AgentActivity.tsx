@@ -22,6 +22,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_disk_usage: 'Checking disk usage',
   list_processes: 'Inspecting running processes',
   list_files: 'Exploring local files',
+  web_search: 'Searching the web',
 }
 
 export function AgentActivity({
@@ -61,6 +62,11 @@ export function AgentActivity({
             {tool.status === 'approval_required' && (
               <div className="mt-2 space-y-2">
                 <p className="text-sm text-amber-400">Approval required</p>
+                {tool.name === 'web_search' && (
+                  <p className="text-xs text-muted-foreground">
+                    Approving sends this query to Tavily.
+                  </p>
+                )}
                 <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-xs">
                   {JSON.stringify(tool.args, null, 2)}
                 </pre>
